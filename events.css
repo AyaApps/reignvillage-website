@@ -365,8 +365,19 @@
 .event-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 70px;
+  grid-template-areas: "about details";
+  column-gap: 70px;
   padding-bottom: 24px;
+}
+.event-detail-layout:has(> .event-flyer:not([hidden])) {
+  grid-template-areas: "flyer details" "about details";
+  grid-template-rows: auto 1fr;
+}
+.event-detail-layout > .event-flyer {
+  grid-area: flyer;
+}
+.event-about {
+  grid-area: about;
 }
 .event-about h2 {
   font-size: 1.4rem;
@@ -400,6 +411,7 @@
   min-height: 32px;
 }
 .event-details {
+  grid-area: details;
   padding: 28px;
   border: 1px solid var(--event-border);
   border-radius: 8px;
@@ -603,9 +615,11 @@
     flex-direction: column;
     gap: 30px;
   }
+  .event-detail-layout > .event-flyer {
+    margin-bottom: 0;
+  }
   .event-details {
     width: 100%;
-    order: -1;
     padding: 24px;
   }
   .event-detail-hero {
