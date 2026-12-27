@@ -4,16 +4,79 @@ const endpoint = "https://us-central1-enthusiasts-76ad0.cloudfunctions.net/submi
 const input = (name, label, type = "text", max = 300, required = true) =>
   `<label class="submission-field">${label}<input name="${name}" type="${type}" maxlength="${max}"${required ? " required" : ""}></label>`;
 export function submissionPage(siteKey = "") {
-  const content = `<header class="events-hero"><p class="event-eyebrow">For event organizers</p><h1>Bring your community together.</h1><p>Share your car show, meet or pop-up. Submitting is free.</p><p>Still confirming details? Leave optional fields blank. We’ll check what’s missing before listing.</p></header>
-<section class="submission-policy" aria-labelledby="eligibility"><h2 id="eligibility">Good events. Responsible driving.</h2><p>Car shows, venue-approved meets and closed-course motorsport are welcome. No street takeovers, illegal racing or dangerous driving on public roads.</p><details><summary>Submission guidelines</summary><p>Include an organizer link and venue permission. Listings are reviewed and do not imply RevvRadar sponsorship.</p></details></section>
-${
-  siteKey
-    ? `<form id="organizer-submission" class="submission-form"><fieldset><legend>1. Event details</legend><div class="submission-grid">
-${input("name", "Event name")}${input("organizerName", "Organizer or club name")}${input("sourceUrl", "Public event or organizer link", "url", 2048)}${input("venueName", "Venue name")}${input("address", "Street address (optional)", "text", 300, false)}${input("city", "City")}${input("state", "State / region (e.g. WA)")}${input("countryCode", "Country code (e.g. US)")}${input("startLocal", "Starts (venue time)", "datetime-local")}${input("endLocal", "Ends (venue time, optional)", "datetime-local", 300, false)}
-<label class="submission-field">Venue time zone<select name="timeZone" required><option value="">Choose venue time zone</option>${["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu", "America/Toronto", "America/Vancouver"].map((zone) => `<option value="${zone}">${zone.replaceAll("_", " ")}</option>`).join("")}<option value="other">Other — enter below</option></select></label><label class="submission-field" id="other-zone-field" hidden>Other time zone<input name="otherTimeZone" maxlength="100" placeholder="Europe/London"></label>
-</div><label class="submission-field">What should visitors know? (optional)<textarea name="description" rows="4" maxlength="2000"></textarea></label><label class="submission-field">Admission and entry fees (optional)<textarea name="admissionDetails" rows="2" maxlength="2000"></textarea></label></fieldset>
-<fieldset><legend>2. Flyer (optional)</legend><p>Have a flyer? Add a 4:5 portrait JPG or PNG, up to 4 MiB (e.g. 1080 × 1350 px).</p><label class="submission-field">Flyer file<input name="flyerFile" type="file" accept="image/jpeg,image/png"></label><div id="flyer-details" hidden><label class="submission-field">Flyer description<textarea name="flyerDescription" maxlength="1000" rows="2" disabled></textarea></label><label class="submission-check"><input name="flyerPermission" type="checkbox" disabled><span>I have permission for this flyer to appear in RevvRadar and on its website.</span></label></div></fieldset><fieldset><legend>3. Contact and permission</legend><label class="submission-field">Venue permission<textarea name="permissionDetails" rows="3" maxlength="2000" required placeholder="Who approved use of the venue?"></textarea></label>${input("contactEmail", "Your email (private)", "email", 254)}<label class="submission-check"><input type="checkbox" name="venueAuthorized" required><span>I’m authorized to submit this event and have venue permission.</span></label><label class="submission-check"><input type="checkbox" name="conductAccepted" required><span>This event follows the submission guidelines.</span></label><p class="submission-privacy">Private submissions are kept for 90 days; approved listings remain. <a href="/privacy.html">Privacy policy</a></p></fieldset>
-<div class="cf-turnstile" data-sitekey="${e(siteKey)}" data-action="event_submission" data-callback="submissionChallengeReady" data-expired-callback="submissionChallengeExpired" data-error-callback="submissionChallengeExpired"></div><button class="button button-white" id="submission-send" type="submit" disabled>Submit for review</button><p id="submission-status" role="status" aria-live="polite"></p><noscript>Enable JavaScript to complete the spam check and submit this form.</noscript></form><section id="submission-received" class="submission-received" hidden aria-labelledby="received-heading"><p class="event-eyebrow">Sent for review</p><h2 id="received-heading" tabindex="-1">We received your event.</h2><p>We’ll review your event before publishing.</p><p id="received-event-name"></p><a class="button button-outline" href="/events/">Browse events</a></section><script src="/event-submission.js" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>`
+  const content = `<link rel="stylesheet" href="/event-studio.css">
+${siteKey ? `<form id="organizer-submission" class="submission-form studio">
+<fieldset id="basics">
+<h1 tabindex="-1">Submit an event</h1>
+<p>Step 1 of 3 · Event details</p>
+<p>Make a free flyer or bring your own.</p>
+<div class="submission-grid">
+${input("name", "Event name")}${input("organizerName", "Organizer or club")}
+${input("startLocal", "Starts at the venue", "datetime-local")}${input("venueName", "Venue name or address")}
+${input("city", "City")}${input("state","State or region","text",60)}
+${input("countryCode","Country code (US, CA, GB…)","text",2)}
+<label class="submission-field">Venue time zone<select name="timeZone" required><option value="">Choose venue time zone</option>${["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu", "America/Toronto", "America/Vancouver", "Europe/London"].map((zone) => `<option value="${zone}">${zone.replaceAll("_", " ")}</option>`).join("")}<option value="other">Other — enter below</option></select></label><label class="submission-field" id="other-zone-field" hidden>Other time zone<input name="otherTimeZone" maxlength="100" placeholder="Europe/London"></label>
+</div>
+<details><summary>Address, end time, fees and notes</summary><p>Leave optional fields blank if you’re still planning.</p>
+${input("address", "Street address (optional)", "text", 300, false)}
+${input("endLocal", "Ends at the venue (optional)", "datetime-local", 300, false)}
+<label class="submission-field">What should visitors know? (optional)<textarea name="description" rows="4" maxlength="2000"></textarea></label><label class="submission-field">Admission and entry fees (optional)<textarea name="admissionDetails" rows="2" maxlength="2000"></textarea></label></details>
+<button type="button" class="button button-white" id="to-flyer">Continue</button>
+</fieldset>
+<fieldset id="flyer-step" hidden>
+<h1 tabindex="-1">Event flyer</h1><p>Step 2 of 3 · Flyer (optional)</p>
+<div class="choices" role="group" aria-label="Flyer options">
+<button type="button" data-mode="upload">Upload</button>
+<button type="button" data-mode="create" aria-pressed="true">Create free</button>
+<button type="button" data-mode="skip">Skip</button>
+</div>
+<div id="upload" hidden><p>Have a flyer? Add a 4:5 portrait JPG or PNG, up to 4 MiB (e.g. 1080 × 1350 px).</p><label class="submission-field">Flyer file<input name="flyerFile" type="file" accept="image/jpeg,image/png"></label><img alt="Selected flyer" hidden id="uploaded"></div>
+<div id="create">
+<div class="design-options">
+<label class="submission-field">Template<select id="template">
+<option value="night">Night Meet</option><option value="coffee">Cars &amp; Coffee</option><option value="classic">Classic</option>
+</select></label>
+<label class="submission-field">Instagram size<select id="format">
+<option value="feed">Feed · 4:5</option><option value="story">Story · 9:16</option></select></label>
+</div>
+<canvas width="1080" height="1350" role="img" aria-label="Event flyer preview"></canvas>
+<div><div class="choices">
+<button id="photo" type="button">Choose photo</button>
+<button id="logo" type="button">Choose logo</button>
+</div>
+<button type="button" id="reset-photo" hidden>Restore background</button>
+<button type="button" id="reset-logo" hidden>Remove logo</button>
+<p id="background">Matching artwork…</p>
+<details id="customize"><summary>Customize design</summary>
+<label class="submission-field">Background<select id="scene"><option value="">Match event city</option><option value="garage">Garage</option><option value="seattle">Seattle</option><option value="portland">Portland</option><option value="los-angeles">Los Angeles</option><option value="miami">Miami</option></select></label>
+<label class="submission-field">Headline<select id="lettering"><option value="auto">Template default</option><option value="script">Brush script</option><option value="sport">Racing</option></select></label>
+<label class="submission-field">Club colors<select id="palette"><option value="auto">Template default</option><option value="neon">Pink &amp; blue</option><option value="ice">Ice blue</option><option value="gold">Sunset gold</option><option value="red">Race red</option></select></label>
+<label class="submission-check" id="fit-option" hidden><input type="checkbox" id="fit">Fit whole photo</label>
+<label class="submission-field">Photo zoom<input id="zoom" type="range" min="100" max="200" value="100"></label>
+<label class="submission-field">Horizontal position<input id="pan" type="range" min="0" max="100" value="50"></label>
+<label class="submission-field">Vertical position<input id="tilt" type="range" min="0" max="100" value="70"></label>
+<p>Zoom in for more room to move the photo.</p>
+<button type="button" id="reset-frame">Reset framing</button>
+<button type="button" id="partner">Add partner logo</button>
+<button type="button" id="reset-partner" hidden>Remove partner logo</button>
+</details>
+<p>Use images you have permission to share. Photos and logos stay on this device. Only the finished flyer goes to review.</p>
+<button type="button" id="download">Download PNG</button>
+<p><span id="pixels">1080 × 1350</span> · No email needed to download. Event review uses the Feed layout.</p></div></div>
+<p id="skip" hidden>Continue without a flyer.</p>
+<p role="alert" id="art-error"></p>
+<div class="actions"><button type="button" id="edit-event">Back</button><button type="button" class="button button-white" id="to-review">Continue</button></div>
+</fieldset>
+<fieldset id="review" hidden>
+<h1 tabindex="-1">Review event</h1><p>Step 3 of 3 · Confirm and submit</p>
+<div id="summary"><img alt="Flyer preview" hidden><div></div></div>
+<div id="flyer-details" hidden><label class="submission-field">Flyer description<textarea name="flyerDescription" maxlength="1000" rows="2" disabled></textarea></label><label class="submission-check"><input name="flyerPermission" type="checkbox" disabled><span>I have permission for this flyer to appear in RevvRadar and on its website.</span></label></div>
+${input("sourceUrl", "Public event or organizer link (https://)", "url", 2048)}
+<details><summary>Submission guidelines</summary><p>Car shows, venue-approved meets and closed-course motorsport are welcome. No street takeovers, illegal racing or dangerous driving on public roads.</p><p>Include an organizer link and venue permission. Listings are reviewed and do not imply RevvRadar sponsorship.</p></details>
+<label class="submission-field">Venue permission<textarea name="permissionDetails" rows="3" maxlength="2000" required placeholder="Who approved use of the venue?"></textarea></label>${input("contactEmail", "Your email (private)", "email", 254)}<label class="submission-check"><input type="checkbox" name="venueAuthorized" required><span>I’m authorized to submit this event and have venue permission.</span></label><label class="submission-check"><input type="checkbox" name="conductAccepted" required><span>This event follows the submission guidelines.</span></label><p class="submission-privacy">Private submissions are kept for 90 days; approved listings remain. <a href="/privacy.html">Privacy policy</a></p>
+<button type="button" id="edit-flyer">Back to flyer</button>
+</fieldset>
+<div id="send-panel" hidden><div class="cf-turnstile" data-size="flexible" data-sitekey="${e(siteKey)}" data-action="event_submission" data-callback="submissionChallengeReady" data-expired-callback="submissionChallengeExpired" data-error-callback="submissionChallengeExpired"></div><button class="button button-white" id="submission-send" type="submit" disabled>Submit for review</button><p id="submission-status" role="status" aria-live="polite"></p></div><noscript>Enable JavaScript to make a flyer or submit this form.</noscript></form><section id="submission-received" class="submission-received" hidden aria-labelledby="received-heading"><p class="event-eyebrow">Sent for review</p><h2 id="received-heading" tabindex="-1">We received your event.</h2><p>We’ll review your event before publishing.</p><p id="received-event-name"></p><a class="button button-outline" href="/events/">Browse events</a></section><script src="/event-art.js" defer></script><script src="/event-studio.js" defer></script><script src="/event-submission.js?v=studio1" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>`
     : '<section class="submission-policy"><h2>Submissions are temporarily unavailable.</h2><p>Please check back later. Your event has not been submitted.</p></section>'
 }
 <p class="submission-policy submission-help">Need to change an event? <a href="/contact.html">Contact us</a>.</p>`;

@@ -114,3 +114,16 @@ test("dynamic feed reads only public allowlist and makes reviewed submissions di
   assert.equal(docs[0].data.contactEmail, undefined);
   assert.equal(prepare(docs, new Date("2026-10-11")).events[0].countryCode, "US");
 });
+
+test("studio offers optional artwork before private fields and keeps a single protected submission", () => {
+  const html = submissionPage("test-key");
+  assert.deepEqual([...html.matchAll(/data-mode="(\w+)"/g)].map(m => m[1]), ["upload","create","skip"]);
+  assert.match(html, /canvas width="1080" height="1350"/);
+  assert.match(html, /Europe\/London/);
+  assert.equal(html.match(/<form /g).length, 1);
+  assert.equal(html.match(/class="cf-turnstile"/g).length, 1);
+  assert.ok(html.indexOf('id="download"') < html.indexOf('name="contactEmail"'));
+  assert.match(html, /name="permissionDetails"[^>]*required/);
+  assert.match(html, /name="flyerPermission"[^>]*disabled/);
+  assert.doesNotMatch(submissionPage(), /event-studio.js|id="download"/);
+});
