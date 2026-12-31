@@ -53,7 +53,20 @@
 .studio #draft-preview figcaption {font-weight:600;text-align:left}
 .studio #sample {max-width:100%;border-radius:16px;background:#091120}
 .studio #identity:not([hidden]) ~ figure #sample {aspect-ratio:1.03;object-fit:cover;object-position:top}
-.studio #sample-note {font-size:.94rem;margin:0;color:#bbb}
+.studio #draft-flyer {display:block;width:auto;max-width:100%;max-height:530px;margin:14px auto;border-radius:10px}
+.studio #sample-note {margin:10px 0 14px;color:#ddd}
+.studio #sample-note[data-ready] {color:#93d7ff}
+.studio .draft-photo {display:flex;gap:10px;flex-wrap:wrap}
+.studio .draft-photo button {display:inline-flex;flex:1 1 122px;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 4px;background:#071019;color:#86d5ff;border:1.5px solid currentColor}
+.studio .draft-photo button:hover {background:#143450}
+.studio #draft-error {color:#ffbe9f}
+.studio #draft-error:empty {margin:0}
+@media(max-width:899px) {
+  .studio .draft-photo {max-width:340px;margin:auto}
+  .studio .draft-photo button {font-size:.94rem}
+  .studio #draft-flyer {max-height:32vh;margin:0 auto}
+  .studio #sample-note {margin:8px 0 12px}
+}
 .studio #flyer-step {max-width:800px;margin:auto}
 .studio #summary img {border-radius:10px}
 .studio .review-fields {min-width:0}

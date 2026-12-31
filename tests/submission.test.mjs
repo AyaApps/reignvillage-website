@@ -136,3 +136,10 @@ test("hosts start with only two fields and progress to review before sending", (
   for (const id of ["basics","flyer-step","review","send-panel"]) assert.ok(html.includes('id="'+id+'" hidden'));
   assert.equal(html.match(/type="submit"/g).length,1);
 });
+
+test("draft offers both artwork paths without submitting the original file", () => {
+  const html = submissionPage("test-key");
+  assert.match(html, /id="choose-draft-photo"[\s\S]*Use photo[\s\S]*id="choose-draft-flyer"[\s\S]*Use flyer[\s\S]*id="flyer-step"/);
+  assert.match(html, /id="draft-flyer"[^>]*hidden/);
+  assert.doesNotMatch(html, /type="file"/);
+});

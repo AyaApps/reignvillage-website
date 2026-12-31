@@ -11,7 +11,7 @@ const stepHeading = (number, title) => `
 </div>`;
 
 export function submissionPage(siteKey = "") {
-  const content = `<link rel="stylesheet" href="/event-studio.css?v=4">
+  const content = `<link rel="stylesheet" href="/event-studio.css?v=6">
 ${siteKey ? `<form id="organizer-submission" class="submission-form studio">
 <div class="draft-layout" id="draft">
 <fieldset id="identity">
@@ -38,7 +38,17 @@ ${input("endLocal", "Ends at the venue (optional)", "datetime-local", 300, false
 <figure id="draft-preview">
 <figcaption>Flyer preview</figcaption>
 <canvas id="sample" width="1080" height="1350" role="img" aria-label="Sample flyer"></canvas>
-<p id="sample-note">Sample photo · Change it later</p>
+<img id="draft-flyer" alt="Your finished flyer" hidden>
+<p id="sample-note" role="status">Sample preview</p>
+<div class="draft-photo" role="group" aria-label="Preview artwork">
+<button type="button" id="choose-draft-photo">
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M3 17l5-5 4 4 3-3 5 5M19 2v6m-3-3h6"/><circle cx="9" cy="8" r="1"/></svg>
+<span>Use photo</span></button>
+<button type="button" id="choose-draft-flyer">
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 7h8M8 11h5M8 18l4-4 4 4"/></svg>
+<span>Use flyer</span></button>
+</div>
+<p id="draft-error" role="alert"></p>
 </figure>
 </div>
 <fieldset id="flyer-step" hidden>
@@ -49,7 +59,12 @@ ${stepHeading(3,"Flyer (optional)")}
 <button type="button" data-mode="create" aria-pressed="true">Create free</button>
 <button type="button" data-mode="skip">Skip</button>
 </div>
-<div id="upload" hidden><p>Have a flyer? Add a 4:5 portrait JPG or PNG, up to 4 MiB (e.g. 1080 × 1350 px).</p><label class="submission-field">Flyer file<input name="flyerFile" type="file" accept="image/jpeg,image/png"></label><img alt="Selected flyer" hidden id="uploaded"></div>
+<div id="upload" hidden>
+<p>Use a finished flyer without added text. We’ll fit the whole design into a 4:5 frame.</p>
+<img alt="Selected flyer" hidden id="uploaded">
+<button id="pick-flyer" type="button">Choose flyer</button>
+<p>JPG, PNG or WebP up to 12 MiB.</p>
+</div>
 <div id="create">
 <div class="design-options">
 <label class="submission-field">Template<select id="template">
@@ -96,7 +111,7 @@ ${input("sourceUrl", "Public event or organizer link (https://)", "url", 2048)}
 <label class="submission-field">Venue permission<textarea name="permissionDetails" rows="3" maxlength="2000" required placeholder="Who approved use of the venue?"></textarea></label>${input("contactEmail", "Your email (private)", "email", 254)}<label class="submission-check"><input type="checkbox" name="venueAuthorized" required><span>I’m authorized to submit this event and have venue permission.</span></label><label class="submission-check"><input type="checkbox" name="conductAccepted" required><span>This event follows the submission guidelines.</span></label><p class="submission-privacy">Private submissions are kept for 90 days; approved listings remain. <a href="/privacy.html">Privacy policy</a></p>
 <button type="button" id="edit-flyer">Back to flyer</button></div></div>
 </fieldset>
-<div id="send-panel" hidden><div class="cf-turnstile" data-size="flexible" data-sitekey="${e(siteKey)}" data-action="event_submission" data-callback="submissionChallengeReady" data-expired-callback="submissionChallengeExpired" data-error-callback="submissionChallengeExpired"></div><button class="button button-white" id="submission-send" type="submit" disabled>Submit for review</button><p id="submission-status" role="status" aria-live="polite"></p></div><noscript>Enable JavaScript to make a flyer or submit this form.</noscript></form><section id="submission-received" class="submission-received" hidden aria-labelledby="received-heading"><p class="event-eyebrow">Sent for review</p><h2 id="received-heading" tabindex="-1">We received your event.</h2><p>We’ll review your event before publishing.</p><p id="received-event-name"></p><a class="button button-outline" href="/events/">Browse events</a></section><script src="/event-art.js" defer></script><script src="/event-studio.js?v=4" defer></script><script src="/event-submission.js?v=studio1" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>`
+<div id="send-panel" hidden><div class="cf-turnstile" data-size="flexible" data-sitekey="${e(siteKey)}" data-action="event_submission" data-callback="submissionChallengeReady" data-expired-callback="submissionChallengeExpired" data-error-callback="submissionChallengeExpired"></div><button class="button button-white" id="submission-send" type="submit" disabled>Submit for review</button><p id="submission-status" role="status" aria-live="polite"></p></div><noscript>Enable JavaScript to make a flyer or submit this form.</noscript></form><section id="submission-received" class="submission-received" hidden aria-labelledby="received-heading"><p class="event-eyebrow">Sent for review</p><h2 id="received-heading" tabindex="-1">We received your event.</h2><p>We’ll review your event before publishing.</p><p id="received-event-name"></p><a class="button button-outline" href="/events/">Browse events</a></section><script src="/event-art.js" defer></script><script src="/event-studio.js?v=6" defer></script><script src="/event-submission.js?v=studio1" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>`
     : '<section class="submission-policy"><h2>Submissions are temporarily unavailable.</h2><p>Please check back later. Your event has not been submitted.</p></section>'
 }
 <p class="submission-policy submission-help">Need to change an event? <a href="/contact.html">Contact us</a>.</p>`;

@@ -9,9 +9,9 @@
   const stock = new Image();
   const pictures = {};
   const buttons = [...form.querySelectorAll("[data-mode]")];
-  const upload = field("flyerFile");
+  let artwork, finishedFile, finishedURL;
   let mode = "create", step = "identity", selected = null, thumbnail = "";
-  const message = text => { byId("art-error").textContent = text; };
+  const message = text => { byId(byId("draft").hidden ? "art-error" : "draft-error").textContent = text; };
   const display = id => {
     step = id;
     for (const key of ["identity", "basics", "flyer-step", "review"]) byId(key).hidden = key !== id;
@@ -58,22 +58,34 @@
   const sample = byId("sample");
   const example = new Image();
   let frame;
+  const chooseDraft = byId("choose-draft-photo");
+  const chooseFlyer = byId("choose-draft-flyer");
   function scheduleSample() {
+    const custom = !!pictures.photo;
+    const finished = mode === "upload" && !!finishedFile;
+    sample.hidden = finished || (!custom && example.complete && !example.naturalWidth);
+    byId("draft-flyer").hidden = !finished;
+    const note = byId("sample-note");
+    const label = finished ? "Your flyer · No added text" : custom ? "Your photo" :
+      sample.hidden ? "No preview" : "Sample preview";
+    if (note.textContent !== label) note.textContent = label;
+    note.toggleAttribute("data-ready", finished || custom);
+    chooseDraft.querySelector("span").textContent = custom && !finished ? "Change photo" : "Use photo";
+    chooseFlyer.querySelector("span").textContent = finished ? "Change flyer" : "Use flyer";
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      if (byId("draft").hidden || sample.hidden || !example.naturalWidth || !sample.getClientRects().length) return;
+      if (byId("draft").hidden || sample.hidden || (!custom && !example.naturalWidth) || !sample.getClientRects().length) return;
       const data = step === "basics" ? details() : {when:"",venue:"",where:""};
       eventArt.render(sample, {
         ...data, title:value("name") || "Your event", club:value("organizerName") || "Your club",
-        pic:example, anchor:.85, zoom:1, pan:.5, palette:"auto", lettering:"auto",
+        pic:pictures.photo || example, anchor:custom ? Number(byId("tilt").value)/100 : .85,
+        zoom:Number(byId("zoom").value)/100, pan:Number(byId("pan").value)/100,
+        fit:custom && byId("fit").checked, palette:"auto", lettering:"auto",
       }, "night", false);
     });
   }
   example.onload = scheduleSample;
-  example.onerror = () => {
-    sample.hidden = true;
-    byId("sample-note").textContent = "Sample unavailable. You can still continue.";
-  };
+  example.onerror = scheduleSample;
   example.src = "/assets/flyer-seattle.webp";
   for (const font of ['64px "Racing Sans One"', '64px Yellowtail']) {
     document.fonts.load(font).then(scheduleSample, scheduleSample);
@@ -118,16 +130,21 @@
       button.setAttribute("aria-pressed", String(current));
       byId(button.dataset.mode).hidden = !current;
     }
-    upload.disabled = mode !== "upload";
+
   }
   async function work(task) {
     const panel = byId("flyer-step");
     if (panel.disabled) return;
+    const draft = !byId("draft").hidden;
+    if (draft) chooseFlyer.disabled = chooseDraft.disabled = byId("to-place").disabled = byId("to-flyer").disabled = byId("edit-name").disabled = true;
     panel.disabled = true;
     message("");
     try { await task(); return true; }
     catch (error) { message(error instanceof RangeError ? error.message : "Couldn’t prepare this image. Try a smaller JPG or PNG, or skip the flyer."); }
-    finally { panel.disabled = false; }
+    finally {
+      panel.disabled = false;
+      if (draft) chooseFlyer.disabled = chooseDraft.disabled = byId("to-place").disabled = byId("to-flyer").disabled = byId("edit-name").disabled = false;
+    }
   }
   async function create() {
     byId("download").disabled = true;
@@ -156,59 +173,111 @@
     updateMode(button.dataset.mode);
     if (mode === "create") create();
   });
+  // Fit the entire design to the review format. Never run a finished flyer
+  // through the title, branding, logo or cropping layers of the photo editor.
+  async function prepareFlyer(img) {
+    const frame = document.createElement("canvas");
+    frame.width = 1080;
+    frame.height = 1350;
+    const c = frame.getContext("2d");
+    const scale = Math.min(frame.width/img.width, frame.height/img.height);
+    const w = img.width*scale, h = img.height*scale;
+    c.fillStyle = "#000";
+    c.fillRect(0,0,frame.width,frame.height);
+    c.fillStyle = "#fff";
+    c.fillRect((frame.width-w)/2,(frame.height-h)/2,w,h);
+    c.drawImage(img,(frame.width-w)/2,(frame.height-h)/2,w,h);
+    const blob = await new Promise(resolve => frame.toBlob(resolve,"image/jpeg",.95));
+    if (!blob || blob.size > 4194304) throw new RangeError("Try a smaller flyer.");
+    return new File([blob],"flyer.jpg",{type:"image/jpeg"});
+  }
+
+  function clearFlyer() {
+    if (finishedURL) URL.revokeObjectURL(finishedURL);
+    finishedFile = finishedURL = undefined;
+    for (const id of ["draft-flyer","uploaded"]) {
+      byId(id).hidden = true;
+      byId(id).removeAttribute("src");
+    }
+    byId("pick-flyer").textContent = "Choose flyer";
+  }
+
+  async function applyArtwork(img, asFlyer) {
+    const file = asFlyer && (img !== artwork || !finishedFile) ? await prepareFlyer(img) : null;
+    if (img !== artwork) {
+      clearFlyer();
+      delete pictures.photo;
+      artwork = img;
+    }
+    if (file) {
+      finishedFile = file;
+      finishedURL = URL.createObjectURL(file);
+      byId("uploaded").src = byId("draft-flyer").src = finishedURL;
+      byId("uploaded").hidden = false;
+      byId("pick-flyer").textContent = "Change flyer";
+    }
+    if (!asFlyer) pictures.photo = img;
+    byId("reset-photo").hidden = !pictures.photo;
+    byId("scene").disabled = byId("background").hidden = !!pictures.photo;
+    resetFrame();
+    invalidate();
+    updateMode(asFlyer ? "upload" : "create");
+    scheduleSample();
+  }
+
+  // Only the reviewed output is attached to FormData. Keep one local source
+  // so the alternate action can reinterpret it without another file selection.
+  const pickers = {};
   for (const id of ["photo","logo","partner","upload"]) {
-    // Raw editor inputs never belong to the submission form.
-    const input = id === "upload" ? upload : document.createElement("input");
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,image/webp";
+    pickers[id] = () => input.click();
     if (id !== "upload") {
-      input.type = "file";
-      input.accept = "image/jpeg,image/png,image/webp";
-      byId(id).onclick = () => input.click();
+      byId(id).onclick = pickers[id];
       byId("reset-"+id).onclick = () => {
         delete pictures[id];
-        if (id === "photo") resetFrame();
-        input.value = "";
+        if (id === "photo") {
+          artwork = undefined;
+          clearFlyer();
+          resetFrame();
+          byId("scene").disabled = byId("background").hidden = false;
+        }
         byId("reset-"+id).hidden = true;
-        byId("scene").disabled = byId("background").hidden = !!pictures.photo;
         invalidate();
         create();
       };
     }
-    input.addEventListener("change", () => work(async () => {
+    input.onchange = () => work(async () => {
       const file = input.files[0];
-      invalidate();
-      const isFlyer = id === "upload";
-      if (isFlyer) {
-        byId("uploaded").hidden = true;
-        delete pictures.upload;
-      }
+      input.value = "";
       if (!file) return;
+      if (file.size > 12*1024*1024 || !["image/jpeg","image/png","image/webp"].includes(file.type))
+        throw new RangeError("Choose a JPG, PNG or WebP up to 12 MiB.");
       const url = URL.createObjectURL(file);
       try {
-        if (file.size > (isFlyer ? 4 : 12)*1024*1024 ||
-            !["image/jpeg","image/png",...isFlyer ? [] : ["image/webp"]].includes(file.type))
-          throw new RangeError(isFlyer ? "Choose a JPG or PNG up to 4 MiB." : "Choose a JPG, PNG or WebP up to 12 MiB.");
         const img = new Image();
         img.src = url;
         await img.decode();
         if (img.width * img.height > 20000000) throw new RangeError("Choose an image up to 20 megapixels.");
-        if (isFlyer) {
-          if (img.width < 400 || img.height < 500 || Math.abs(img.width/img.height-.8)>=.002)
-            throw new RangeError("Choose a 4:5 portrait flyer at least 400 × 500 pixels.");
-          byId("uploaded").src = url;
-          await byId("uploaded").decode();
-          byId("uploaded").hidden = false;
-        } else {
+        if (id === "photo" || id === "upload") await applyArtwork(img, id === "upload");
+        else {
+          pictures[id] = img;
           byId("reset-"+id).hidden = false;
-          if (id === "photo") byId("scene").disabled = byId("background").hidden = true;
+          invalidate();
         }
-        pictures[id] = img;
-        if (id === "photo") resetFrame();
-      } catch (error) {
-        input.value = "";
-        throw error;
       } finally { URL.revokeObjectURL(url); }
-    }).then(ok => { if (ok && mode === "create" && pictures[id]) create(); }));
+    }).then(ok => { if (ok && step === "flyer-step" && mode === "create") create(); });
   }
+  byId("pick-flyer").onclick = pickers.upload;
+  chooseDraft.onclick = () => {
+    if (artwork && (mode === "upload" || !pictures.photo)) work(() => applyArtwork(artwork,false));
+    else pickers.photo();
+  };
+  chooseFlyer.onclick = () => {
+    if (artwork && (mode !== "upload" || !finishedFile)) work(() => applyArtwork(artwork,true));
+    else pickers.upload();
+  };
   byId("download").onclick = () => {
     const link = document.createElement("a");
     link.href = canvas.toDataURL("image/png");
@@ -259,9 +328,9 @@
   byId("edit-flyer").onclick = () => display("flyer-step");
   byId("to-review").onclick = () => work(async () => {
     if (mode === "create" && byId("download").disabled) throw new RangeError("Choose a photo, upload a flyer or skip this step.");
-    if (mode === "upload" && !pictures.upload) throw new RangeError("Choose your flyer or select Skip.");
+    if (mode === "upload" && !finishedFile) throw new RangeError("Choose your flyer or select Skip.");
     const withArt = mode !== "skip";
-    selected = mode === "upload" ? upload.files[0] : null;
+    selected = mode === "upload" ? finishedFile : null;
     if (mode === "create") {
       // Review accepts only 4:5. Render offscreen so a Story download stays selected.
       const feed = document.createElement("canvas");
