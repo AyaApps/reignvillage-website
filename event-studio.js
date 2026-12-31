@@ -4,22 +4,25 @@
   const byId = id => document.getElementById(id);
   const field = name => form.elements.namedItem(name);
   const value = name => field(name).value.trim();
-  const canvas = form.querySelector("canvas");
+  const canvas = byId("create").querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const stock = new Image();
   const pictures = {};
   const buttons = [...form.querySelectorAll("[data-mode]")];
   const upload = field("flyerFile");
-  let mode = "create", step = "basics", selected = null, thumbnail = "";
+  let mode = "create", step = "identity", selected = null, thumbnail = "";
   const message = text => { byId("art-error").textContent = text; };
   const display = id => {
     step = id;
-    for (const key of ["basics", "flyer-step", "review"]) byId(key).hidden = key !== id;
+    for (const key of ["identity", "basics", "flyer-step", "review"]) byId(key).hidden = key !== id;
+    byId("draft").hidden = id !== "identity" && id !== "basics";
+    if (!byId("draft").hidden) scheduleSample();
     byId("send-panel").hidden = id !== "review";
     byId("submission-status").textContent = "";
     const heading = byId(id).querySelector("h1");
     heading.focus({preventScroll:true});
-    heading.scrollIntoView({block:"start"});
+    const top = id === "identity" ? byId("draft") : heading.parentElement;
+    top.scrollIntoView({block:"start"});
   };
   const localDate = (stamp, sameDay = false) => {
     // Format the venue's wall clock without shifting it to the host's device zone.
@@ -30,8 +33,8 @@
   };
   function details() {
     const start = value("startLocal"), end = value("endLocal");
-    const when = localDate(start) + (end ? " – " + localDate(end, end.slice(0,10) === start.slice(0,10)) : "");
-    const where = [value("city"),value("state")].join(", ");
+    const when = !start ? "" : localDate(start) + (end ? " – " + localDate(end, end.slice(0,10) === start.slice(0,10)) : "");
+    const where = [value("city"),value("state")].filter(Boolean).join(", ");
     const venue = [value("venueName"),value("address")].filter(Boolean).join(" · ");
     return {when,where,venue};
   }
@@ -51,6 +54,33 @@
       byId("download").textContent = vertical ? "Download Story PNG" : "Download Feed PNG";
     }
   }
+  // The early preview is separate from the export canvas and submission file.
+  const sample = byId("sample");
+  const example = new Image();
+  let frame;
+  function scheduleSample() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (byId("draft").hidden || sample.hidden || !example.naturalWidth || !sample.getClientRects().length) return;
+      const data = step === "basics" ? details() : {when:"",venue:"",where:""};
+      eventArt.render(sample, {
+        ...data, title:value("name") || "Your event", club:value("organizerName") || "Your club",
+        pic:example, anchor:.85, zoom:1, pan:.5, palette:"auto", lettering:"auto",
+      }, "night", false);
+    });
+  }
+  example.onload = scheduleSample;
+  example.onerror = () => {
+    sample.hidden = true;
+    byId("sample-note").textContent = "Sample unavailable. You can still continue.";
+  };
+  example.src = "/assets/flyer-seattle.webp";
+  for (const font of ['64px "Racing Sans One"', '64px Yellowtail']) {
+    document.fonts.load(font).then(scheduleSample, scheduleSample);
+  }
+  window.addEventListener("pageshow", scheduleSample);
+  matchMedia("(min-width:900px)").addEventListener("change", scheduleSample);
+
   function resetFrame() {
     byId("pan").value = 50;
     byId("tilt").value = pictures.photo ? 50 : 85;
@@ -185,17 +215,33 @@
     link.download = (value("name").toLowerCase().replace(/[^a-z0-9]+/g,"-") || "event")+"-"+value("startLocal").slice(0,10)+"-"+style()+"-"+byId("format").value+".png";
     link.click();
   };
-  byId("basics").oninput = () => {
+  byId("draft").oninput = () => {
+    scheduleSample();
     invalidate();
     field("endLocal").setCustomValidity("");
     field("timeZone").setCustomValidity("");
   };
   form.addEventListener("keydown", event => {
-    if (step === "basics" && event.key === "Enter" && event.target.tagName === "INPUT" && !event.isComposing) {
+    if (!byId("draft").hidden && event.key === "Enter" && event.target.tagName === "INPUT" && !event.isComposing) {
       event.preventDefault();
-      byId("to-flyer").click();
+      byId(step === "identity" ? "to-place" : "to-flyer").click();
     }
   });
+  function validateFields(id) {
+    for (const item of byId(id).querySelectorAll("input,select,textarea")) {
+      if (item.type === "text") item.value = item.value.trim();
+      if (!item.checkValidity()) {
+        if (item.closest("details")) item.closest("details").open = true;
+        item.reportValidity();
+        return false;
+      }
+    }
+    return true;
+  }
+  byId("to-place").onclick = () => {
+    if (validateFields("identity")) display("basics");
+  };
+  byId("edit-name").onclick = () => display("identity");
   byId("to-flyer").onclick = () => {
     const end = field("endLocal"), zone = field("timeZone");
     const country = value("countryCode").toUpperCase();
@@ -205,14 +251,7 @@
     zone.setCustomValidity(!validZone ? "Select a valid venue time zone." :
       ["UK","GB"].includes(country) && tz !== "Europe/London" ? "Choose Europe/London for a UK venue." : "");
     end.setCustomValidity(end.value && end.value <= value("startLocal") ? "Choose an end after the start." : "");
-    for (const item of byId("basics").querySelectorAll("input,select,textarea")) {
-      if (item.type === "text") item.value = item.value.trim();
-      if (!item.checkValidity()) {
-        if (item.closest("details")) item.closest("details").open = true;
-        item.reportValidity();
-        return;
-      }
-    }
+    if (!validateFields("basics")) return;
     display("flyer-step");
     if (mode === "create") create();
   };

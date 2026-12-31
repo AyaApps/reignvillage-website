@@ -3,28 +3,47 @@ import { escape as e } from "./model.mjs";
 const endpoint = "https://us-central1-enthusiasts-76ad0.cloudfunctions.net/submitOrganizerEvent";
 const input = (name, label, type = "text", max = 300, required = true) =>
   `<label class="submission-field">${label}<input name="${name}" type="${type}" maxlength="${max}"${required ? " required" : ""}></label>`;
+const stepHeading = (number, title) => `
+<div class="step-heading">
+  <p>Step ${number} of 4</p>
+  <div class="step-track" aria-hidden="true">${[1,2,3,4].map(n => n <= number ? '<i class="active"></i>' : '<i></i>').join("")}</div>
+  <h1 tabindex="-1">${title}</h1>
+</div>`;
+
 export function submissionPage(siteKey = "") {
-  const content = `<link rel="stylesheet" href="/event-studio.css">
+  const content = `<link rel="stylesheet" href="/event-studio.css?v=4">
 ${siteKey ? `<form id="organizer-submission" class="submission-form studio">
-<fieldset id="basics">
-<h1 tabindex="-1">Submit an event</h1>
-<p>Step 1 of 3 · Event details</p>
-<p>Make a free flyer or bring your own.</p>
-<div class="submission-grid">
+<div class="draft-layout" id="draft">
+<fieldset id="identity">
+${stepHeading(1,"Name your event")}
+<p>See your flyer take shape as you type.</p>
 ${input("name", "Event name")}${input("organizerName", "Organizer or club")}
-${input("startLocal", "Starts at the venue", "datetime-local")}${input("venueName", "Venue name or address")}
+<button type="button" class="button button-white" id="to-place">Next: Time &amp; place <span aria-hidden="true">→</span></button>
+</fieldset>
+<fieldset id="basics" hidden>
+${stepHeading(2,"Time &amp; place")}
+<p>Use the local time at the venue.</p>
+<div class="submission-grid">
+${input("startLocal", "Start date &amp; time", "datetime-local")}${input("venueName", "Venue name or address")}
 ${input("city", "City")}${input("state","State or region","text",60)}
-${input("countryCode","Country code (US, CA, GB…)","text",2)}
-<label class="submission-field">Venue time zone<select name="timeZone" required><option value="">Choose venue time zone</option>${["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu", "America/Toronto", "America/Vancouver", "Europe/London"].map((zone) => `<option value="${zone}">${zone.replaceAll("_", " ")}</option>`).join("")}<option value="other">Other — enter below</option></select></label><label class="submission-field" id="other-zone-field" hidden>Other time zone<input name="otherTimeZone" maxlength="100" placeholder="Europe/London"></label>
+${input("countryCode","Country code (US, CA, GB)","text",2)}
+<label class="submission-field">Venue time zone<select name="timeZone" required><option value="">Select time zone</option>${["America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York", "America/Anchorage", "Pacific/Honolulu", "America/Toronto", "America/Vancouver", "Europe/London"].map((zone) => `<option value="${zone}">${zone.replaceAll("_", " ")}</option>`).join("")}<option value="other">Other — enter below</option></select></label><label class="submission-field" id="other-zone-field" hidden>Other time zone<input name="otherTimeZone" maxlength="100" placeholder="Europe/London"></label>
 </div>
 <details><summary>Address, end time, fees and notes</summary><p>Leave optional fields blank if you’re still planning.</p>
 ${input("address", "Street address (optional)", "text", 300, false)}
 ${input("endLocal", "Ends at the venue (optional)", "datetime-local", 300, false)}
 <label class="submission-field">What should visitors know? (optional)<textarea name="description" rows="4" maxlength="2000"></textarea></label><label class="submission-field">Admission and entry fees (optional)<textarea name="admissionDetails" rows="2" maxlength="2000"></textarea></label></details>
-<button type="button" class="button button-white" id="to-flyer">Continue</button>
+<div class="actions"><button type="button" id="edit-name">Back</button><button type="button" class="button button-white" id="to-flyer">Next: Flyer →</button></div>
 </fieldset>
+<figure id="draft-preview">
+<figcaption>Flyer preview</figcaption>
+<canvas id="sample" width="1080" height="1350" role="img" aria-label="Sample flyer"></canvas>
+<p id="sample-note">Sample photo · Change it later</p>
+</figure>
+</div>
 <fieldset id="flyer-step" hidden>
-<h1 tabindex="-1">Event flyer</h1><p>Step 2 of 3 · Flyer (optional)</p>
+${stepHeading(3,"Flyer (optional)")}
+<p>Make one for free, upload your own or skip this step.</p>
 <div class="choices" role="group" aria-label="Flyer options">
 <button type="button" data-mode="upload">Upload</button>
 <button type="button" data-mode="create" aria-pressed="true">Create free</button>
@@ -65,18 +84,19 @@ ${input("endLocal", "Ends at the venue (optional)", "datetime-local", 300, false
 <p><span id="pixels">1080 × 1350</span> · No email needed to download. Event review uses the Feed layout.</p></div></div>
 <p id="skip" hidden>Continue without a flyer.</p>
 <p role="alert" id="art-error"></p>
-<div class="actions"><button type="button" id="edit-event">Back</button><button type="button" class="button button-white" id="to-review">Continue</button></div>
+<div class="actions"><button type="button" id="edit-event">Back</button><button type="button" class="button button-white" id="to-review">Next: Review →</button></div>
 </fieldset>
 <fieldset id="review" hidden>
-<h1 tabindex="-1">Review event</h1><p>Step 3 of 3 · Confirm and submit</p>
-<div id="summary"><img alt="Flyer preview" hidden><div></div></div>
-<div id="flyer-details" hidden><label class="submission-field">Flyer description<textarea name="flyerDescription" maxlength="1000" rows="2" disabled></textarea></label><label class="submission-check"><input name="flyerPermission" type="checkbox" disabled><span>I have permission for this flyer to appear in RevvRadar and on its website.</span></label></div>
+${stepHeading(4,"Review your event")}
+<p>Check the listing below. We review each event before it goes live.</p>
+<div class="review-layout"><div id="summary"><img alt="Flyer preview" hidden><div></div></div>
+<div class="review-fields"><div id="flyer-details" hidden><label class="submission-field">Flyer description<textarea name="flyerDescription" maxlength="1000" rows="2" disabled></textarea></label><label class="submission-check"><input name="flyerPermission" type="checkbox" disabled><span>I have permission for this flyer to appear in RevvRadar and on its website.</span></label></div>
 ${input("sourceUrl", "Public event or organizer link (https://)", "url", 2048)}
 <details><summary>Submission guidelines</summary><p>Car shows, venue-approved meets and closed-course motorsport are welcome. No street takeovers, illegal racing or dangerous driving on public roads.</p><p>Include an organizer link and venue permission. Listings are reviewed and do not imply RevvRadar sponsorship.</p></details>
 <label class="submission-field">Venue permission<textarea name="permissionDetails" rows="3" maxlength="2000" required placeholder="Who approved use of the venue?"></textarea></label>${input("contactEmail", "Your email (private)", "email", 254)}<label class="submission-check"><input type="checkbox" name="venueAuthorized" required><span>I’m authorized to submit this event and have venue permission.</span></label><label class="submission-check"><input type="checkbox" name="conductAccepted" required><span>This event follows the submission guidelines.</span></label><p class="submission-privacy">Private submissions are kept for 90 days; approved listings remain. <a href="/privacy.html">Privacy policy</a></p>
-<button type="button" id="edit-flyer">Back to flyer</button>
+<button type="button" id="edit-flyer">Back to flyer</button></div></div>
 </fieldset>
-<div id="send-panel" hidden><div class="cf-turnstile" data-size="flexible" data-sitekey="${e(siteKey)}" data-action="event_submission" data-callback="submissionChallengeReady" data-expired-callback="submissionChallengeExpired" data-error-callback="submissionChallengeExpired"></div><button class="button button-white" id="submission-send" type="submit" disabled>Submit for review</button><p id="submission-status" role="status" aria-live="polite"></p></div><noscript>Enable JavaScript to make a flyer or submit this form.</noscript></form><section id="submission-received" class="submission-received" hidden aria-labelledby="received-heading"><p class="event-eyebrow">Sent for review</p><h2 id="received-heading" tabindex="-1">We received your event.</h2><p>We’ll review your event before publishing.</p><p id="received-event-name"></p><a class="button button-outline" href="/events/">Browse events</a></section><script src="/event-art.js" defer></script><script src="/event-studio.js" defer></script><script src="/event-submission.js?v=studio1" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>`
+<div id="send-panel" hidden><div class="cf-turnstile" data-size="flexible" data-sitekey="${e(siteKey)}" data-action="event_submission" data-callback="submissionChallengeReady" data-expired-callback="submissionChallengeExpired" data-error-callback="submissionChallengeExpired"></div><button class="button button-white" id="submission-send" type="submit" disabled>Submit for review</button><p id="submission-status" role="status" aria-live="polite"></p></div><noscript>Enable JavaScript to make a flyer or submit this form.</noscript></form><section id="submission-received" class="submission-received" hidden aria-labelledby="received-heading"><p class="event-eyebrow">Sent for review</p><h2 id="received-heading" tabindex="-1">We received your event.</h2><p>We’ll review your event before publishing.</p><p id="received-event-name"></p><a class="button button-outline" href="/events/">Browse events</a></section><script src="/event-art.js" defer></script><script src="/event-studio.js?v=4" defer></script><script src="/event-submission.js?v=studio1" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>`
     : '<section class="submission-policy"><h2>Submissions are temporarily unavailable.</h2><p>Please check back later. Your event has not been submitted.</p></section>'
 }
 <p class="submission-policy submission-help">Need to change an event? <a href="/contact.html">Contact us</a>.</p>`;

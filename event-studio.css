@@ -26,7 +26,7 @@
 .studio .cf-turnstile{margin:12px 0;max-width:100%}
 .studio :focus-visible{outline:3px solid #89cdff;outline-offset:3px}
 @media(min-width:740px){.studio #create{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center}}
-@media(max-width:600px){.studio .submission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio .submission-grid>label:not(:nth-child(5),:nth-child(6)){grid-column:1/-1}}
+@media(max-width:600px){.studio .submission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio .submission-grid>label:not(:nth-child(3),:nth-child(4)){grid-column:1/-1}}
 @font-face{font-family:Yellowtail;src:url("/fonts/Yellowtail-Regular.ttf") format("truetype");font-display:swap}
 .studio .design-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-column:1/-1}
 .studio .design-options label,.studio #create>div{min-width:0}
@@ -37,3 +37,42 @@
 .studio #create canvas[height="1920"]{max-width:300px}
 @media(max-width:739px){.studio #customize[open]{padding:10px}.studio #create:has(#customize[open]) canvas{max-width:260px}}
 @media(max-width:380px){.studio .design-options{grid-template-columns:1fr;gap:0}}
+
+.studio.submission-form {max-width:1056px}
+.studio :is(.draft-layout,.step-heading) {scroll-margin-top:94px}
+.studio .step-heading p {margin:0 0 10px;color:#eee;font-weight:600}
+.studio .step-track {display:flex;gap:8px;margin-bottom:28px}
+.studio .step-track i {height:7px;flex:1;border-radius:6px;background:#343436}
+.studio .step-track .active {background:#78caff}
+.studio .submission-field :focus {outline:2px solid #78caff;outline-offset:1px}
+.studio #identity label {margin:24px 0}
+.studio #identity input {min-height:54px;padding:14px}
+.studio #to-place {min-height:54px;position:relative;padding-inline:36px}
+.studio #to-place span {position:absolute;right:18px;font-size:1.4rem;line-height:1}
+.studio #draft-preview {margin:0;min-width:0;text-align:center}
+.studio #draft-preview figcaption {font-weight:600;text-align:left}
+.studio #sample {max-width:100%;border-radius:16px;background:#091120}
+.studio #identity:not([hidden]) ~ figure #sample {aspect-ratio:1.03;object-fit:cover;object-position:top}
+.studio #sample-note {font-size:.94rem;margin:0;color:#bbb}
+.studio #flyer-step {max-width:800px;margin:auto}
+.studio #summary img {border-radius:10px}
+.studio .review-fields {min-width:0}
+.studio #send-panel {overflow-wrap:anywhere}
+@media(min-width:900px) {
+  .studio :is(.draft-layout,.review-layout) {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6%;align-items:center}
+  .studio .review-layout {align-items:start;grid-template-columns:36% minmax(0,1fr);margin-top:28px}
+  .studio #summary {flex-direction:column;align-items:start;border:0;padding:0}
+  .studio #summary img {width:100%;max-width:300px}
+  .studio #send-panel {margin-left:42%}
+  .studio #review .step-track {max-width:480px}
+}
+@media(max-width:899px) {
+  .studio.submission-form {max-width:620px}
+  .studio .draft-layout {display:flex;flex-direction:column}
+  .studio #draft-preview {order:-1;margin-bottom:18px}
+  .studio #draft-preview figcaption,.studio #identity>p,.studio #basics:not([hidden]) ~ figure {display:none}
+  .studio #identity:not([hidden]) ~ figure #sample {width:min(100%,32vh);margin:0 auto 8px}
+  .studio .step-track {margin-bottom:18px}
+  .studio #identity label {margin:16px 0}
+  .studio #identity input {min-height:48px;padding:10px}
+}

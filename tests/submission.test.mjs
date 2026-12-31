@@ -127,3 +127,12 @@ test("studio offers optional artwork before private fields and keeps a single pr
   assert.match(html, /name="flyerPermission"[^>]*disabled/);
   assert.doesNotMatch(submissionPage(), /event-studio.js|id="download"/);
 });
+
+test("hosts start with only two fields and progress to review before sending", () => {
+  const html = submissionPage("test-key");
+  const first = html.split('id="identity">')[1].split("</fieldset>")[0];
+  assert.deepEqual([...first.matchAll(/name="(\w+)"/g)].map(match => match[1]), ["name","organizerName"]);
+  assert.deepEqual(html.match(/Step \d of 4/g), [1,2,3,4].map(n => "Step "+n+" of 4"));
+  for (const id of ["basics","flyer-step","review","send-panel"]) assert.ok(html.includes('id="'+id+'" hidden'));
+  assert.equal(html.match(/type="submit"/g).length,1);
+});
